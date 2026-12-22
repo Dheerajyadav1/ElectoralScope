@@ -1,0 +1,48 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>ElectoralScope | Lok Sabha 2024</title>
+<style>
+body{margin:auto;padding:4vw;max-width:1040px;font:16px/1.5 system-ui;background:#f4f5ef;color:#122e36}
+header,section{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center}
+header{font-weight:700;color:#08635d;letter-spacing:2px}h1{font: bold clamp(30px,4vw,52px) Georgia;margin:24px 0 8px}
+input,select,button{font:inherit;padding:9px;background:white;border:1px solid #aac1bf;border-radius:6px;max-width:100%}
+button{cursor:pointer;background:#125962;color:white}article{flex:1;min-width:130px;background:white;padding:16px;border-top:3px solid #128479}
+b{display:block;font-size:28px}svg{width:100%;background:white}circle{fill:#007d77;opacity:.62}circle:hover,circle:focus{fill:#b34817;opacity:1;stroke:#122e36}
+table{width:100%;border-collapse:collapse;background:white;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:10px;border-bottom:1px solid #dae1e0}th{position:sticky;top:0;background:#173942;color:white}td:first-child,th:first-child{text-align:left}
+tr:hover{background:#fff1dc}#detail{color:#934017;font-weight:bold;min-height:28px}small{color:#466065}
+</style>
+<header>ElectoralScope <span>INDIA / LOK SABHA 2024</span></header>
+<h1>Do closer races draw more voters?</h1>
+<p>Across India the linear relationship was nearly zero. Within states, seats with higher turnout tended to have smaller winning margins. The comparison cannot establish cause.</p>
+<section><select aria-label="State" id="state"><option value="">All states and territories</option></select>
+<input type=search id=q placeholder="Find a constituency" aria-label="Constituency">
+<button id=reset>Reset filters</button></section><br>
+<section id=cards></section>
+<h2>Winning margin (percentage points)</h2>
+<svg viewBox="0 0 900 310" id=chart aria-label="Scatterplot of turnout and winning margin"></svg>
+<div id=detail></div>
+<section><h2>Constituency results</h2><select id=sort aria-label="Sort results"><option value=gap>Closest races first</option><option value=turnout>Highest turnout first</option><option value=change>Largest turnout gains first</option></select></section>
+<div style="overflow:auto;max-height:420px"><table><thead><tr><th>Constituency</th><th>2019 %</th><th>2024 %</th><th>Change (pp)</th><th>Margin (pp)</th></tr></thead><tbody id=rows></tbody></table></div>
+<p><small>Election Commission of India · Reports 4 and 13, 2024 and 2019 turnout annex. Surat was uncontested. Dashes indicate unmatched seats. Turnout uses electors, margins use valid votes. Changes are unweighted across matched seats.</small></p>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),fmt=v=>v==null?'—':v.toFixed(2);
+for(const s of [...new Set(data.map(r=>r.state))].sort())$('state').add(new Option(s,s));
+function draw(){
+ const a=data.filter(r=>(!$('state').value||r.state===$('state').value)&&r.seat.toLowerCase().includes($('q').value.trim().toLowerCase()));
+ const k=$('sort').value;
+ a.sort((u,v)=>k==='gap'?u.gap-v.gap:(v[k]??-999)-(u[k]??-999));
+ const matched=a.filter(r=>r.change!=null),sum=(arr,key)=>arr.reduce((n,r)=>n+r[key],0);
+ $('cards').innerHTML=[['Contested seats',a.length],['Pooled turnout',a.length?fmt(100*sum(a,'voters')/sum(a,'electors'))+'%':'—'],['Mean margin (pp)',a.length?fmt(sum(a,'gap')/a.length):'—'],['Mean change (pp) · '+matched.length+' pairs',matched.length?fmt(sum(matched,'change')/matched.length):'—']].map(([l,v])=>'<article>'+l+'<b>'+v+'</b></article>').join('');
+ let svg='';
+ for(let i=0;i<=100;i+=20){
+ let x=55+8*i,y=260-2.4*i;
+ svg+='<path stroke="#dfe7e4" d="M55 '+y+'h800 M'+x+' 20v240"/><text x="12" y="'+(y+5)+'">'+i+'</text><text text-anchor="middle" x="'+x+'" y="282">'+i+'</text>';
+ }
+ $('chart').innerHTML=svg+'<text x="410" y="305">Turnout (%)</text>'+a.map(r=>'<circle cx="'+(55+r.turnout*8)+'" cy="'+(260-r.gap*2.4)+'" r="4"/>').join('');
+ $('detail').textContent=a.length?'Hover over a point for constituency details.':'No matching seats. Try a different name or reset filters.';
+ $('chart').querySelectorAll('circle').forEach((el,i)=>{let r=a[i];el.onpointerenter=el.onclick=()=>$('detail').textContent=r.seat+' · '+r.state+' | Turnout '+fmt(r.turnout)+'% | Margin '+fmt(r.gap)+' pp';});
+ $('rows').innerHTML=a.map(r=>'<tr><td>'+r.seat+' · '+r.state+'</td>'+[r.previous,r.turnout,r.change,r.gap].map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('');
+}
+for(const id of ['state','q','sort'])$(id).oninput=draw;
+$('reset').onclick=()=>{$('state').value=$('q').value='';$('sort').value='gap';draw()};draw();
+</script></html>

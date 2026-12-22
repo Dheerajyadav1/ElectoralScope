@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert'),elements={};
+global.document={getElementById:id=>elements[id]??={value:'',add(){},querySelectorAll(){return []}}};
+global.Option=class{};
+eval(fs.readFileSync('dashboard.html','utf8').split('<script>')[1].split('</script>')[0]);
+const count=()=>elements.rows.innerHTML.split('<tr>').length-1;
+assert.equal(count(),542);
+elements.state.value='NCT OF Delhi';elements.state.oninput();assert.equal(count(),7);
+elements.reset.onclick();elements.q.value='Lucknow';elements.q.oninput();assert.equal(count(),1);
+assert(elements.rows.innerHTML.includes('-2.33'));
+elements.q.value='unknown';elements.q.oninput();assert.equal(count(),0);
+console.log('Dashboard smoke tests passed');
